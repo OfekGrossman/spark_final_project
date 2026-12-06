@@ -1,6 +1,6 @@
 # Spark Final Project
 
-final project for the Naya Data Engineering Spark section, built with Spark + Kafka.
+Final project for the Naya Data Engineering Spark section, built with Spark + Kafka.
 
 Everything runs in Docker. The project folder is mounted into the `dev_env` container, so you write the code in VS Code on Windows and run it inside the container. Whatever the scripts save under `data/` shows up back in the Windows folder.
 
