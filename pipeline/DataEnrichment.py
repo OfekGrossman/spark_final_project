@@ -1,26 +1,25 @@
-﻿from pyspark.sql import SparkSession
+from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
-from pyspark.sql import types as T
-
-BOOTSTRAP = 'course-kafka:9092'
-INPUT_TOPIC = 'sensors-sample'
-OUTPUT_TOPIC = 'samples-enriched'
-DATA_PATH = '/home/developer/spark_final_project/data'
+from config import (
+    BOOTSTRAP, KAFKA_PACKAGE, SENSORS_TOPIC, ENRICHED_TOPIC,
+    CARS_PATH, CAR_MODELS_PATH, CAR_COLORS_PATH, CHECKPOINTS_PATH,
+    EVENT_SCHEMA
+)
 
 #Start spark
 spark = (
     SparkSession.builder
     .appName("DataEnrichment")
     .master('local')
-    .config("spark.jars.packages", "org.apache.spark:spark-sql-kafka-0-10_2.12:3.4.0")
+    .config("spark.jars.packages", KAFKA_PACKAGE)
     .getOrCreate()
 )
 print("Started Spark Session")
 
 #Enrichment data extraction
-cars_df = spark.read.parquet(f'{DATA_PATH}/dims/cars')
-car_models_df = spark.read.parquet(f'{DATA_PATH}/dims/car_models')
-car_colors_df = spark.read.parquet(f'{DATA_PATH}/dims/car_colors')
+cars_df = spark.read.parquet(CARS_PATH)
+car_models_df = spark.read.parquet(CAR_MODELS_PATH)
+car_colors_df = spark.read.parquet(CAR_COLORS_PATH)
 
 cars_enriched_df = F.broadcast(
     cars_df
@@ -36,24 +35,15 @@ cars_enriched_df = F.broadcast(
     .cache()
 )
 
-event_schema = T.StructType([
-    T.StructField('event_id', T.LongType()),
-    T.StructField('event_time', T.StringType()),
-    T.StructField('car_id', T.IntegerType()),
-    T.StructField('speed', T.IntegerType()),
-    T.StructField('rpm', T.IntegerType()),
-    T.StructField('gear', T.IntegerType()),
-])
-
 #Read stream
 events_df = (
     spark.readStream
     .format('kafka')
     .option('kafka.bootstrap.servers', BOOTSTRAP)
-    .option('subscribe', INPUT_TOPIC)
+    .option('subscribe', SENSORS_TOPIC)
     .option('startingOffsets', 'earliest')
     .load()
-    .select(F.from_json(F.col('value').cast('string'), event_schema).alias('event'))
+    .select(F.from_json(F.col('value').cast('string'), EVENT_SCHEMA).alias('event'))
     .select('event.*')
 )
 
@@ -73,8 +63,8 @@ query = (
     .writeStream
     .format('kafka')
     .option('kafka.bootstrap.servers', BOOTSTRAP)
-    .option('topic', OUTPUT_TOPIC)
-    .option('checkpointLocation', f'{DATA_PATH}/checkpoints/data_enrichment')
+    .option('topic', ENRICHED_TOPIC)
+    .option('checkpointLocation', f'{CHECKPOINTS_PATH}/data_enrichment')
     .outputMode('append')
     .start()
 )

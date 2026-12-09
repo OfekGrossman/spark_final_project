@@ -1,16 +1,27 @@
-import pandas as pd
+from pyspark.sql import SparkSession
 from kafka import KafkaProducer
 import time
 import datetime
 import random
 import json
+from config import BOOTSTRAP, SENSORS_TOPIC, CARS_PATH
 
-TOPIC = 'sensors-sample'
-BOOTSTRAP = 'course-kafka:9092'
+#Start spark
+spark = (
+    SparkSession.builder
+    .appName("DataGenerator")
+    .master('local')
+    .getOrCreate()
+)
+print("Started Spark Session")
 
 #Data read
-cars = pd.read_parquet('/home/developer/spark_final_project/data/dims/cars', columns=['car_id'])['car_id'].tolist()
+cars = [row["car_id"] for row in spark.read.parquet(CARS_PATH).select("car_id").collect()]
 print(f"Read {len(cars)} cars")
+
+#Stop spark
+spark.stop()
+print("Stopped Spark Session")
 
 # Kafka producer setup
 producer = KafkaProducer(bootstrap_servers=BOOTSTRAP, value_serializer=lambda v: json.dumps(v).encode('utf-8'))
@@ -27,6 +38,6 @@ while True:
         event["speed"] = random.randint(0, 200)
         event["rpm"] = random.randint(0, 8000)
         event["gear"] = random.randint(1, 7)
-        producer.send(topic = TOPIC, value = event)
+        producer.send(topic = SENSORS_TOPIC, value = event)
     producer.flush()
     time.sleep(1)
