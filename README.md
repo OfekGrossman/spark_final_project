@@ -24,6 +24,7 @@ You can run "docker compose ps" to make sure everything is up.
 From the project folder in Terminal Run:
 
 "docker exec -it dev_env bash"
+
 "cd /home/developer/spark_final_project"
 
 
