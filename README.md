@@ -7,7 +7,8 @@ Everything runs in Docker. The project folder is mounted into the dev_env contai
 
 - docker-compose.yaml - all the services (Kafka, Zookeeper, Kafdrop, MariaDB, Hive metastore and the dev_env)
 - pipeline/ - the Python scripts
-- data/ - where the output parquet files go
+- pipeline/config.py - shared settings (Kafka, topics, paths and schemas) that the scripts import
+- data/ - where the output parquet files and the streaming checkpoints go
 
 ## How to run it
 
@@ -44,11 +45,23 @@ The order matters, because each script uses what the previous one created, in de
 
 2. "python3 pipeline/CarsGenerator.py"   # cars -> data/dims/cars
 
-3. "python3 pipeline/DataGenerator.py"   # sends car events to Kafka, Ctrl+C to stop
+3. "python3 pipeline/DataGenerator.py"   # sends car events to Kafka (sensors-sample), Ctrl+C to stop
+
+4. "python3 pipeline/DataEnrichment.py"   # adds driver, brand, model, color and expected gear (samples-enriched), Ctrl+C to stop
+
+5. "python3 pipeline/AlertDetection.py"   # keeps only the alerting events (alert-data), Ctrl+C to stop
+
+6. "python3 pipeline/AlertCounter.py"   # prints the alerts summary of the last 15 minutes and exits
+
+Scripts 3-5 keep running, so run each one in its own terminal (repeat step 2 for every new terminal). Script 6 can be run again any time for fresh numbers.
+
+The first run of the Spark streaming scripts downloads the Spark Kafka connector, so the container needs internet access.
+
+To start fresh, delete the Kafka topics and the data/checkpoints folder.
 
 Useful:
 - Kafdrop (to see the Kafka messages): http://localhost:9003
-- Spark UI: http://localhost:4040
+- Spark UI: http://localhost:4040 (when several Spark scripts run together, the next ones are on 4041, 4042)
 - Jupyter, if you'd rather work in notebooks: http://localhost:8888
 
 ### 5. When you're done
