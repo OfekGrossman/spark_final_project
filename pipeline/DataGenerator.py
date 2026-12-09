@@ -29,24 +29,16 @@ producer = KafkaProducer(bootstrap_servers=BOOTSTRAP, value_serializer=lambda v:
 
 print("Starting data generation")
 
-try:
-    while True:
-        ts = int(time.time())
-        for car in cars:
-            event = {}
-            event["event_id"] = int(f"{ts}{car}")
-            event["event_time"] = datetime.datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M:%S")
-            event["car_id"] = car
-            event["speed"] = random.randint(0, 200)
-            event["rpm"] = random.randint(0, 8000)
-            event["gear"] = random.randint(1, 7)
-            producer.send(topic = TOPIC, value = event)
-        producer.flush()
-        time.sleep(1)
-except KeyboardInterrupt: # ctrl+c to stop
-    pass
-
-producer.flush()
-producer.close()
-print("Data generation stopped")
-
+while True:
+    ts = int(time.time())
+    for car in cars:
+        event = {}
+        event["event_id"] = int(f"{ts}{car}")
+        event["event_time"] = datetime.datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M:%S")
+        event["car_id"] = car
+        event["speed"] = random.randint(0, 200)
+        event["rpm"] = random.randint(0, 8000)
+        event["gear"] = random.randint(1, 7)
+        producer.send(topic = TOPIC, value = event)
+    producer.flush()
+    time.sleep(1)
