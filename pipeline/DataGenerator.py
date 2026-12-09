@@ -1,4 +1,4 @@
-from pyspark.sql import SparkSession
+import pandas as pd
 from kafka import KafkaProducer
 import time
 import datetime
@@ -8,21 +8,9 @@ import json
 TOPIC = 'sensors-sample'
 BOOTSTRAP = 'course-kafka:9092'
 
-#Start spark
-spark = (
-    SparkSession.builder
-    .appName("mid_project_ModelCreation")
-    .master('local')
-    .getOrCreate()
-)
-print("Started Spark Session")
-
 #Data read
-cars = [row["car_id"] for row in spark.read.parquet('/home/developer/spark_final_project/data/dims/cars').select("car_id").collect()]
-
-#Stop spark
-spark.stop()
-print('Stopped Spark Session')
+cars = pd.read_parquet('/home/developer/spark_final_project/data/dims/cars', columns=['car_id'])['car_id'].tolist()
+print(f"Read {len(cars)} cars")
 
 # Kafka producer setup
 producer = KafkaProducer(bootstrap_servers=BOOTSTRAP, value_serializer=lambda v: json.dumps(v).encode('utf-8'))
